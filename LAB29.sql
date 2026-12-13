@@ -1,0 +1,235 @@
+-- ============================================================================
+-- PART A: EMPLOYEE TRIGGERS
+-- ============================================================================
+
+-- 1. Create trigger for preventing removal of employees from the table.
+CREATE OR ALTER TRIGGER T1
+ON EMPLOYEE
+INSTEAD OF DELETE
+AS
+BEGIN
+    PRINT 'Deletion of employees is strictly prohibited.'
+END;
+GO
+
+-- 2. Create INSTEAD OF DELETE trigger to prevent deletion and store data in EMPLOYEE_LOG.
+CREATE OR ALTER TRIGGER T2
+ON EMPLOYEE
+INSTEAD OF DELETE
+AS
+BEGIN
+    INSERT INTO EMPLOYEE_LOG (EID, OLDVALUE, NEWVALUE, FIELDNAME, OPERATIONTYPE, LOGDATE)
+    SELECT EID, FIRSTNAME, NULL, 'FIRSTNAME', 'DELETE', GETDATE() 
+    FROM deleted
+END;
+GO
+
+-- 3. Create INSTEAD OF trigger to log all operations (INSERT/UPDATE/DELETE) into EMPLOYEE_LOG.
+CREATE OR ALTER TRIGGER T3
+ON EMPLOYEE
+INSTEAD OF INSERT, UPDATE, DELETE
+AS
+BEGIN
+    -- Log DELETE
+    INSERT INTO EMPLOYEE_LOG (EID, OLDVALUE, NEWVALUE, FIELDNAME, OPERATIONTYPE, LOGDATE)
+    SELECT EID, FIRSTNAME, NULL, 'EMPLOYEE', 'DELETE', GETDATE() 
+    FROM deleted WHERE EID NOT IN (SELECT EID FROM inserted)
+
+    -- Log INSERT
+    INSERT INTO EMPLOYEE_LOG (EID, OLDVALUE, NEWVALUE, FIELDNAME, OPERATIONTYPE, LOGDATE)
+    SELECT EID, NULL, FIRSTNAME, 'EMPLOYEE', 'INSERT', GETDATE() 
+    FROM inserted WHERE EID NOT IN (SELECT EID FROM deleted)
+
+    -- Log UPDATE
+    INSERT INTO EMPLOYEE_LOG (EID, OLDVALUE, NEWVALUE, FIELDNAME, OPERATIONTYPE, LOGDATE)
+    SELECT i.EID, d.FIRSTNAME, i.FIRSTNAME, 'FIRSTNAME', 'UPDATE', GETDATE() 
+    FROM inserted i JOIN deleted d ON i.EID = d.EID
+END;
+GO
+
+-- 4. Create trigger to block employees from updating JOININGYEAR and print message.
+CREATE OR ALTER TRIGGER T4
+ON EMPLOYEE
+INSTEAD OF UPDATE
+AS
+BEGIN
+    IF UPDATE(JOININGYEAR)
+    BEGIN
+        PRINT 'Employees are not allowed to update their joining year'
+    END
+    ELSE
+    BEGIN
+        UPDATE EMPLOYEE
+        SET FIRSTNAME = i.FIRSTNAME, LASTNAME = i.LASTNAME, CITY = i.CITY, 
+            GENDER = i.GENDER, DEPARTMENT = i.DEPARTMENT
+        FROM EMPLOYEE e JOIN inserted i ON e.EID = i.EID
+    END
+END;
+GO
+
+-- 5. Create trigger for preventing duplicate employee records (FIRSTNAME, LASTNAME, CITY).
+CREATE OR ALTER TRIGGER T5
+ON EMPLOYEE
+INSTEAD OF INSERT
+AS
+BEGIN
+    INSERT INTO EMPLOYEE (EID, FIRSTNAME, LASTNAME, CITY, JOININGYEAR, GENDER, DEPARTMENT)
+    SELECT EID, FIRSTNAME, LASTNAME, CITY, JOININGYEAR, GENDER, DEPARTMENT 
+    FROM inserted i
+    WHERE NOT EXISTS (
+        SELECT 1 FROM EMPLOYEE e 
+        WHERE e.FIRSTNAME = i.FIRSTNAME 
+          AND e.LASTNAME = i.LASTNAME 
+          AND e.CITY = i.CITY
+    )
+END;
+GO
+
+
+-- ============================================================================
+-- PART B: ADVANCED EMPLOYEE TRIGGERS
+-- ============================================================================
+
+-- 6. Create INSTEAD OF INSERT trigger to prevent insertion of duplicate EID.
+CREATE OR ALTER TRIGGER T6
+ON EMPLOYEE
+INSTEAD OF INSERT
+AS
+BEGIN
+    INSERT INTO EMPLOYEE (EID, FIRSTNAME, LASTNAME, CITY, JOININGYEAR, GENDER, DEPARTMENT)
+    SELECT EID, FIRSTNAME, LASTNAME, CITY, JOININGYEAR, GENDER, DEPARTMENT 
+    FROM inserted i
+    WHERE NOT EXISTS (SELECT 1 FROM EMPLOYEE e WHERE e.EID = i.EID)
+END;
+GO
+
+-- 7. Create INSTEAD OF UPDATE trigger to maintain complete update history in EMPLOYEE_LOG.
+CREATE OR ALTER TRIGGER T7
+ON EMPLOYEE
+INSTEAD OF UPDATE
+AS
+BEGIN
+    UPDATE e
+    SET e.FIRSTNAME = i.FIRSTNAME, e.LASTNAME = i.LASTNAME, e.CITY = i.CITY, 
+        e.JOININGYEAR = i.JOININGYEAR, e.GENDER = i.GENDER, e.DEPARTMENT = i.DEPARTMENT
+    FROM EMPLOYEE e JOIN inserted i ON e.EID = i.EID
+
+    INSERT INTO EMPLOYEE_LOG (EID, OLDVALUE, NEWVALUE, FIELDNAME, OPERATIONTYPE, LOGDATE)
+    SELECT d.EID, d.FIRSTNAME, i.FIRSTNAME, 'ALL_FIELDS', 'UPDATE', GETDATE()
+    FROM deleted d JOIN inserted i ON d.EID = i.EID
+END;
+GO
+
+-- 8. Create INSTEAD OF UPDATE trigger to prevent changing employee EID.
+CREATE OR ALTER TRIGGER T8
+ON EMPLOYEE
+INSTEAD OF UPDATE
+AS
+BEGIN
+    UPDATE e
+    SET e.FIRSTNAME = i.FIRSTNAME, e.LASTNAME = i.LASTNAME, e.CITY = i.CITY, 
+        e.JOININGYEAR = i.JOININGYEAR, e.GENDER = i.GENDER, e.DEPARTMENT = i.DEPARTMENT
+    FROM EMPLOYEE e JOIN inserted i ON e.EID = i.EID
+    WHERE d.EID = i.EID -- Only updates if EID was NOT modified
+END;
+GO
+
+-- 9. Create INSTEAD OF INSERT trigger to block insertion with NULL department name.
+CREATE OR ALTER TRIGGER T9
+ON EMPLOYEE
+INSTEAD OF INSERT
+AS
+BEGIN
+    INSERT INTO EMPLOYEE (EID, FIRSTNAME, LASTNAME, CITY, JOININGYEAR, GENDER, DEPARTMENT)
+    SELECT EID, FIRSTNAME, LASTNAME, CITY, JOININGYEAR, GENDER, DEPARTMENT 
+    FROM inserted 
+    WHERE DEPARTMENT IS NOT NULL
+END;
+GO
+
+-- 10. Create INSTEAD OF UPDATE trigger to prevent updating GENDER column.
+CREATE OR ALTER TRIGGER T10
+ON EMPLOYEE
+INSTEAD OF UPDATE
+AS
+BEGIN
+    UPDATE e
+    SET e.FIRSTNAME = i.FIRSTNAME, e.LASTNAME = i.LASTNAME, e.CITY = i.CITY, 
+        e.JOININGYEAR = i.JOININGYEAR, e.DEPARTMENT = i.DEPARTMENT
+    FROM EMPLOYEE e JOIN inserted i ON e.EID = i.EID
+    -- Note: GENDER is omitted from SET clause to prevent updates
+END;
+GO
+
+
+-- ============================================================================
+-- PART C: STUDENT TRIGGERS
+-- ============================================================================
+
+-- 11. Create INSTEAD OF INSERT trigger to prevent insertion of SPI > 10 or < 0.
+CREATE OR ALTER TRIGGER T11
+ON STUDENT
+INSTEAD OF INSERT
+AS
+BEGIN
+    INSERT INTO STUDENT (STDID, SNAME, BRANCH, SPI)
+    SELECT STDID, SNAME, BRANCH, SPI 
+    FROM inserted 
+    WHERE SPI BETWEEN 0 AND 10
+END;
+GO
+
+-- 12. Create INSTEAD OF UPDATE trigger to block students from changing BRANCH.
+CREATE OR ALTER TRIGGER T12
+ON STUDENT
+INSTEAD OF UPDATE
+AS
+BEGIN
+    UPDATE s
+    SET s.SNAME = i.SNAME, s.SPI = i.SPI
+    FROM STUDENT s JOIN inserted i ON s.STDID = i.STDID
+    -- BRANCH omitted to prevent updates
+END;
+GO
+
+-- 13. Create INSTEAD OF DELETE trigger to move deleted student records into STUDENT_LOG.
+CREATE OR ALTER TRIGGER T13
+ON STUDENT
+INSTEAD OF DELETE
+AS
+BEGIN
+    INSERT INTO STUDENT_LOG (STDID, SNAME, OLDVALUE, NEWVALUE, FIELDNAME, OPERATIONTYPE, LOGDATE)
+    SELECT STDID, SNAME, BRANCH, NULL, 'STUDENT', 'DELETE', GETDATE()
+    FROM deleted
+END;
+GO
+
+-- 14. Create INSTEAD OF UPDATE trigger to prevent updating student SPI.
+CREATE OR ALTER TRIGGER T14
+ON STUDENT
+INSTEAD OF UPDATE
+AS
+BEGIN
+    UPDATE s
+    SET s.SNAME = i.SNAME, s.BRANCH = i.BRANCH
+    FROM STUDENT s JOIN inserted i ON s.STDID = i.STDID
+    -- SPI omitted to prevent updates
+END;
+GO
+
+-- 15. Create INSTEAD OF UPDATE trigger to store student branch transfer history into STUDENT_LOG.
+CREATE OR ALTER TRIGGER T15
+ON STUDENT
+INSTEAD OF UPDATE
+AS
+BEGIN
+    UPDATE s
+    SET s.SNAME = i.SNAME, s.BRANCH = i.BRANCH, s.SPI = i.SPI
+    FROM STUDENT s JOIN inserted i ON s.STDID = i.STDID
+
+    INSERT INTO STUDENT_LOG (STDID, SNAME, OLDVALUE, NEWVALUE, FIELDNAME, OPERATIONTYPE, LOGDATE)
+    SELECT d.STDID, d.SNAME, d.BRANCH, i.BRANCH, 'BRANCH', 'TRANSFER', GETDATE()
+    FROM deleted d JOIN inserted i ON d.STDID = i.STDID
+    WHERE d.BRANCH <> i.BRANCH
+END;
+GO

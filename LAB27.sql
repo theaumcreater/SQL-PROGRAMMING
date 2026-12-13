@@ -1,0 +1,319 @@
+-- ============================================================================
+-- PART A
+-- ============================================================================
+SELECT * FROM EMPLOYEE
+-- 1. Create a cursor Employee_Cursor to fetch all rows from EMPLOYEE table and display them.
+DECLARE @EID INT, @FN VARCHAR(50), @LN VARCHAR(50), @DEP VARCHAR(30), @SAL DECIMAL(8,2), @CITY VARCHAR(30), @GENDER VARCHAR(10), @JY INT;
+DECLARE EMPLOYEE_CURSOR CURSOR FOR 
+    SELECT EID, FIRSTNAME, LASTNAME, DEPARTMENT, SALARY, CITY, GENDER, JOININGYEAR FROM EMPLOYEE;
+OPEN EMPLOYEE_CURSOR;
+FETCH NEXT FROM EMPLOYEE_CURSOR INTO @EID, @FN, @LN, @DEP, @SAL, @CITY, @GENDER, @JY;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    PRINT CAST(@EID AS VARCHAR(10)) + ' ' + @FN + ' ' + @LN + ' ' + @DEP + ' ' + CAST(@SAL AS VARCHAR(15)) + ' ' + ISNULL(@CITY, 'NULL') + ' ' + @GENDER + ' ' + CAST(@JY AS VARCHAR(10));
+    FETCH NEXT FROM EMPLOYEE_CURSOR INTO @EID, @FN, @LN, @DEP, @SAL, @CITY, @GENDER, @JY;
+END;
+CLOSE EMPLOYEE_CURSOR;
+DEALLOCATE EMPLOYEE_CURSOR;
+
+
+-- 2. Create a cursor to display all female employees from EMPLOYEE table.
+DECLARE @FN VARCHAR(50), @LN VARCHAR(50);
+DECLARE C2 CURSOR FOR 
+    SELECT FIRSTNAME, LASTNAME FROM EMPLOYEE WHERE GENDER = 'Female';
+OPEN C2;
+FETCH NEXT FROM C2 INTO @FN, @LN;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    PRINT @FN + ' ' + @LN;
+    FETCH NEXT FROM C2 INTO @FN, @LN;
+END;
+CLOSE C2;
+DEALLOCATE C2;
+
+
+-- 3. Create a cursor Employee_Cursor_Fetch to fetch records in form of EID_FirstName_LastName. (Example: 101_Hetvi_Patel)
+DECLARE @EID INT, @FN VARCHAR(50), @LN VARCHAR(50);
+DECLARE Employee_Cursor_Fetch CURSOR FOR 
+    SELECT EID, FIRSTNAME, LASTNAME FROM EMPLOYEE;
+OPEN Employee_Cursor_Fetch;
+FETCH NEXT FROM Employee_Cursor_Fetch INTO @EID, @FN, @LN;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    PRINT CAST(@EID AS VARCHAR(10)) + '_' + @FN + '_' + @LN;
+    FETCH NEXT FROM Employee_Cursor_Fetch INTO @EID, @FN, @LN;
+END;
+CLOSE Employee_Cursor_Fetch;
+DEALLOCATE Employee_Cursor_Fetch;
+
+
+-- 4. Create a cursor to find and display all employees with Salary greater than 12000.
+DECLARE @FN VARCHAR(50), @LN VARCHAR(50), @SAL DECIMAL(8,2);
+DECLARE C4 CURSOR FOR 
+    SELECT FIRSTNAME, LASTNAME, SALARY FROM EMPLOYEE WHERE SALARY > 12000;
+OPEN C4;
+FETCH NEXT FROM C4 INTO @FN, @LN, @SAL;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    PRINT @FN + ' ' + @LN + ' - Salary: ' + CAST(@SAL AS VARCHAR(15));
+    FETCH NEXT FROM C4 INTO @FN, @LN, @SAL;
+END;
+CLOSE C4;
+DEALLOCATE C4;
+
+
+-- 5. Create a cursor to display all employees who joined in year 2022 or later.
+DECLARE @FN VARCHAR(50), @LN VARCHAR(50), @JY INT;
+DECLARE C5 CURSOR FOR 
+    SELECT FIRSTNAME, LASTNAME, JOININGYEAR FROM EMPLOYEE WHERE JOININGYEAR >= 2022;
+OPEN C5;
+FETCH NEXT FROM C5 INTO @FN, @LN, @JY;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    PRINT @FN + ' ' + @LN + ' - Joining Year: ' + CAST(@JY AS VARCHAR(10));
+    FETCH NEXT FROM C5 INTO @FN, @LN, @JY;
+END;
+CLOSE C5;
+DEALLOCATE C5;
+
+
+-- 6. Create a cursor to fetch Employee Name with Department Name. (Example: Raj Mehta works in IT Department)
+DECLARE @FN VARCHAR(50), @LN VARCHAR(50), @DEP VARCHAR(30);
+DECLARE C6 CURSOR FOR 
+    SELECT FIRSTNAME, LASTNAME, DEPARTMENT FROM EMPLOYEE;
+OPEN C6;
+FETCH NEXT FROM C6 INTO @FN, @LN, @DEP;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    PRINT @FN + ' ' + @LN + ' works in ' + @DEP + ' Department';
+    FETCH NEXT FROM C6 INTO @FN, @LN, @DEP;
+END;
+CLOSE C6;
+DEALLOCATE C6;
+
+
+-- 7. Create a cursor to update CITY as ‘AHMEDABAD’ for employees whose CITY value is NULL.
+DECLARE @EID INT;
+DECLARE C7 CURSOR FOR 
+    SELECT EID FROM EMPLOYEE WHERE CITY IS NULL;
+OPEN C7;
+FETCH NEXT FROM C7 INTO @EID;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    UPDATE EMPLOYEE SET CITY = 'AHMEDABAD' WHERE EID = @EID;
+    FETCH NEXT FROM C7 INTO @EID;
+END;
+CLOSE C7;
+DEALLOCATE C7;
+
+
+-- 8. Create a cursor to display Employee Name with City Name. (Example: Deep Patel lives in Rajkot)
+DECLARE @FN VARCHAR(50), @LN VARCHAR(50), @CITY VARCHAR(30);
+DECLARE C8 CURSOR FOR 
+    SELECT FIRSTNAME, LASTNAME, CITY FROM EMPLOYEE;
+OPEN C8;
+FETCH NEXT FROM C8 INTO @FN, @LN, @CITY;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    PRINT @FN + ' ' + @LN + ' lives in ' + ISNULL(@CITY, 'Unknown');
+    FETCH NEXT FROM C8 INTO @FN, @LN, @CITY;
+END;
+CLOSE C8;
+DEALLOCATE C8;
+
+
+-- 9. Create a cursor to delete employees whose Salary is less than 5000.
+DECLARE @EID INT;
+DECLARE C9 CURSOR FOR 
+    SELECT EID FROM EMPLOYEE WHERE SALARY < 5000;
+OPEN C9;
+FETCH NEXT FROM C9 INTO @EID;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    DELETE FROM EMPLOYEE WHERE EID = @EID;
+    FETCH NEXT FROM C9 INTO @EID;
+END;
+CLOSE C9;
+DEALLOCATE C9;
+
+
+-- 10. Create a cursor to display employees department-wise.
+DECLARE @FN VARCHAR(50), @LN VARCHAR(50), @DEP VARCHAR(30);
+DECLARE C10 CURSOR FOR 
+    SELECT FIRSTNAME, LASTNAME, DEPARTMENT FROM EMPLOYEE ORDER BY DEPARTMENT;
+OPEN C10;
+FETCH NEXT FROM C10 INTO @FN, @LN, @DEP;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    PRINT 'Department: ' + @DEP + ' | Employee: ' + @FN + ' ' + @LN;
+    FETCH NEXT FROM C10 INTO @FN, @LN, @DEP;
+END;
+CLOSE C10;
+DEALLOCATE C10;
+
+
+-- ============================================================================
+-- PART B
+-- ============================================================================
+
+-- 11. Create a cursor to count total employees from each department.
+DECLARE @DEP VARCHAR(30), @CNT INT;
+DECLARE C11 CURSOR FOR 
+    SELECT DEPARTMENT, COUNT(*) FROM EMPLOYEE GROUP BY DEPARTMENT;
+OPEN C11;
+FETCH NEXT FROM C11 INTO @DEP, @CNT;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    PRINT @DEP + ' Department total employees = ' + CAST(@CNT AS VARCHAR(10));
+    FETCH NEXT FROM C11 INTO @DEP, @CNT;
+END;
+CLOSE C11;
+DEALLOCATE C11;
+
+
+-- 12. Create a cursor to display employees whose CITY starts with letter ‘R’.
+DECLARE @FN VARCHAR(50), @LN VARCHAR(50), @CITY VARCHAR(30);
+DECLARE C12 CURSOR FOR 
+    SELECT FIRSTNAME, LASTNAME, CITY FROM EMPLOYEE WHERE CITY LIKE 'R%';
+OPEN C12;
+FETCH NEXT FROM C12 INTO @FN, @LN, @CITY;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    PRINT @FN + ' ' + @LN + ' - City: ' + @CITY;
+    FETCH NEXT FROM C12 INTO @FN, @LN, @CITY;
+END;
+CLOSE C12;
+DEALLOCATE C12;
+
+
+-- 13. Create a cursor to display top 3 highest salary employees from EMPLOYEE table.
+DECLARE @FN VARCHAR(50), @LN VARCHAR(50), @SAL DECIMAL(8,2);
+DECLARE C13 CURSOR FOR 
+    SELECT TOP 3 FIRSTNAME, LASTNAME, SALARY FROM EMPLOYEE ORDER BY SALARY DESC;
+OPEN C13;
+FETCH NEXT FROM C13 INTO @FN, @LN, @SAL;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    PRINT @FN + ' ' + @LN + ' - Salary: ' + CAST(@SAL AS VARCHAR(15));
+    FETCH NEXT FROM C13 INTO @FN, @LN, @SAL;
+END;
+CLOSE C13;
+DEALLOCATE C13;
+
+
+-- 14. Create a cursor to calculate total salary department-wise. (Example: IT Department total salary = 33000)
+DECLARE @DEP VARCHAR(30), @TOTAL_SAL DECIMAL(12,2);
+DECLARE C14 CURSOR FOR 
+    SELECT DEPARTMENT, SUM(SALARY) FROM EMPLOYEE GROUP BY DEPARTMENT;
+OPEN C14;
+FETCH NEXT FROM C14 INTO @DEP, @TOTAL_SAL;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    PRINT @DEP + ' Department total salary = ' + CAST(@TOTAL_SAL AS VARCHAR(15));
+    FETCH NEXT FROM C14 INTO @DEP, @TOTAL_SAL;
+END;
+CLOSE C14;
+DEALLOCATE C14;
+
+
+-- 15. Create a cursor to calculate average salary city-wise.
+DECLARE @CITY VARCHAR(30), @AVG_SAL DECIMAL(12,2);
+DECLARE C15 CURSOR FOR 
+    SELECT ISNULL(CITY, 'Unknown'), AVG(SALARY) FROM EMPLOYEE GROUP BY CITY;
+OPEN C15;
+FETCH NEXT FROM C15 INTO @CITY, @AVG_SAL;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    PRINT 'City: ' + @CITY + ' | Average Salary = ' + CAST(@AVG_SAL AS VARCHAR(15));
+    FETCH NEXT FROM C15 INTO @CITY, @AVG_SAL;
+END;
+CLOSE C15;
+DEALLOCATE C15;
+
+
+-- ============================================================================
+-- PART C
+-- ============================================================================
+
+-- 16. Create a cursor to display employee experience using JOININGYEAR. (Example: Raj Mehta has experience = 4 years)
+DECLARE @FN VARCHAR(50), @LN VARCHAR(50), @JY INT, @EXP INT;
+DECLARE C16 CURSOR FOR 
+    SELECT FIRSTNAME, LASTNAME, JOININGYEAR FROM EMPLOYEE;
+OPEN C16;
+FETCH NEXT FROM C16 INTO @FN, @LN, @JY;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    SET @EXP = YEAR(GETDATE()) - @JY;
+    PRINT @FN + ' ' + @LN + ' has experience = ' + CAST(@EXP AS VARCHAR(10)) + ' years';
+    FETCH NEXT FROM C16 INTO @FN, @LN, @JY;
+END;
+CLOSE C16;
+DEALLOCATE C16;
+
+
+-- 17. Create a cursor to display employee full name with annual salary. (Example: Hetvi Patel annual salary = 144000)
+DECLARE @FN VARCHAR(50), @LN VARCHAR(50), @SAL DECIMAL(8,2), @ANNUAL_SAL DECIMAL(12,2);
+DECLARE C17 CURSOR FOR 
+    SELECT FIRSTNAME, LASTNAME, SALARY FROM EMPLOYEE;
+OPEN C17;
+FETCH NEXT FROM C17 INTO @FN, @LN, @SAL;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    SET @ANNUAL_SAL = @SAL * 12;
+    PRINT @FN + ' ' + @LN + ' annual salary = ' + CAST(@ANNUAL_SAL AS VARCHAR(15));
+    FETCH NEXT FROM C17 INTO @FN, @LN, @SAL;
+END;
+CLOSE C17;
+DEALLOCATE C17;
+
+
+-- 18. Create a cursor to calculate total male and female employees separately.
+DECLARE @GENDER VARCHAR(10), @CNT INT;
+DECLARE C18 CURSOR FOR 
+    SELECT GENDER, COUNT(*) FROM EMPLOYEE GROUP BY GENDER;
+OPEN C18;
+FETCH NEXT FROM C18 INTO @GENDER, @CNT;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    PRINT 'Total ' + @GENDER + ' employees = ' + CAST(@CNT AS VARCHAR(10));
+    FETCH NEXT FROM C18 INTO @GENDER, @CNT;
+END;
+CLOSE C18;
+DEALLOCATE C18;
+
+
+-- 19. Create a cursor to display employees whose salary is greater than department average salary.
+DECLARE @FN VARCHAR(50), @LN VARCHAR(50), @DEP VARCHAR(30), @SAL DECIMAL(8,2);
+DECLARE C19 CURSOR FOR 
+    SELECT E.FIRSTNAME, E.LASTNAME, E.DEPARTMENT, E.SALARY 
+    FROM EMPLOYEE E
+    INNER JOIN (
+        SELECT DEPARTMENT, AVG(SALARY) AS AvgSal 
+        FROM EMPLOYEE 
+        GROUP BY DEPARTMENT
+    ) D ON E.DEPARTMENT = D.DEPARTMENT
+    WHERE E.SALARY > D.AvgSal;
+OPEN C19;
+FETCH NEXT FROM C19 INTO @FN, @LN, @DEP, @SAL;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    PRINT @FN + ' ' + @LN + ' (' + @DEP + ') - Salary: ' + CAST(@SAL AS VARCHAR(15));
+    FETCH NEXT FROM C19 INTO @FN, @LN, @DEP, @SAL;
+END;
+CLOSE C19;
+DEALLOCATE C19;
+
+
+-- 20. Create a cursor to transfer all employees from ADMIN department to HR department.
+DECLARE @EID INT;
+DECLARE C20 CURSOR FOR 
+    SELECT EID FROM EMPLOYEE WHERE DEPARTMENT = 'ADMIN';
+OPEN C20;
+FETCH NEXT FROM C20 INTO @EID;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    UPDATE EMPLOYEE SET DEPARTMENT = 'HR' WHERE EID = @EID;
+    FETCH NEXT FROM C20 INTO @EID;
+END;
+CLOSE C20;
+DEALLOCATE C20;

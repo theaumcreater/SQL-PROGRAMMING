@@ -1,0 +1,180 @@
+--From the table STUDENT perform the following queries:
+--Part – A:
+SELECT * FROM STUDENT
+--1. Display all students whose SPI is greater than 8.
+WITH STU_SPI  AS 
+(
+SELECT SNAME,SPI FROM STUDENT
+WHERE SPI>8
+)
+SELECT * FROM STU_SPI
+--2. Display average SPI of all students.
+WITH STU_SPI_A  AS 
+(
+SELECT SNAME,SPI  FROM STUDENT
+)
+SELECT AVG(SPI) FROM STU_SPI_A
+--3. Display total number of students in each branch.
+WITH STU_SPI_B  AS 
+(
+SELECT BRANCH,SPI  FROM STUDENT
+
+)
+SELECT BRANCH,COUNT(*) FROM STU_SPI_B
+GROUP BY BRANCH
+--4. Display students who belong to RAJKOT city.
+WITH ST_R AS
+(
+  SELECT SNAME FROM STUDENT
+  WHERE CITY='RAJKOT'
+)
+SELECT * FROM ST_R
+--5. Find branch names that appear more than once.
+WITH STU_SPI_  AS 
+(
+SELECT BRANCH FROM STUDENT
+
+)
+SELECT BRANCH,COUNT(BRANCH) FROM STU_SPI_
+GROUP BY BRANCH
+HAVING COUNT(BRANCH)>1
+--6. Display row number for each student.
+WITH STU_SP  AS 
+(
+SELECT STDID, 
+ROW_NUMBER() OVER(ORDER BY STDID) AS RN
+FROM STUDENT
+)
+SELECT * FROM STU_SP
+--7. Display top 3 students based on SPI.
+WITH STU_S  AS 
+(
+SELECT STDID, 
+DENSE_RANK() OVER(ORDER BY SPI DESC) AS RN
+FROM STUDENT
+)
+SELECT * FROM STU_S
+WHERE RN<=3
+--8. Display students having maximum SPI.
+WITH STU_  AS 
+(
+SELECT STDID, 
+MAX(SPI) OVER(ORDER BY SPI DESC) AS RN
+FROM STUDENT
+)
+SELECT MAX(RN) FROM STU_
+
+--9. Display students having minimum SPI.
+WITH STU AS 
+(
+SELECT STDID, 
+MIN(SPI) OVER(ORDER BY SPI ) AS RN
+FROM STUDENT
+)
+SELECT MIN(RN) FROM STU
+--10. Display branch -wise rank of students.
+WITH ST  AS 
+(
+SELECT SNAME,BRANCH,
+RANK() OVER(
+PARTITION BY BRANCH
+ORDER BY SPI DESC) AS RN
+FROM STUDENT
+)
+SELECT  * FROM ST
+--Part – B:
+--11. Display students SPI average belonging to Computer branch.
+WITH S  AS 
+(
+SELECT BRANCH,SPI
+FROM STUDENT
+)
+SELECT AVG(SPI) FROM S
+WHERE BRANCH='COMPUTER'
+GROUP BY BRANCH
+--12. Display students whose SPI is greater than average SPI of his/her branch.
+WITH S0  AS 
+(
+SELECT BRANCH AS B, AVG(SPI) AS RN
+FROM STUDENT
+GROUP BY BRANCH
+)
+SELECT * FROM STUDENT,S0
+WHERE STUDENT.SPI>RN AND S0.B=BRANCH;
+--13. Display branch having more than 2 students.
+WITH STT  AS 
+(
+SELECT STDID,BRANCH FROM STUDENT
+
+)
+SELECT BRANCH,COUNT(STDID) FROM STT
+GROUP BY BRANCH
+HAVING COUNT(STDID)>2
+--14. Display branches having average SPI between 7 and 9
+WITH SS  AS 
+(
+SELECT AVG(SPI) AS A,BRANCH FROM STUDENT
+GROUP BY BRANCH
+
+)
+SELECT * FROM SS
+WHERE A BETWEEN 7 AND 9
+
+--15. Display students whose SPI is lower than overall average SPI.
+WITH SS1  AS 
+(
+SELECT AVG(SPI) AS A FROM STUDENT
+)
+SELECT * FROM SS1,STUDENT
+WHERE SPI<A
+--Part – C:
+--16. Display branches having exactly one student.
+WITH STT2  AS 
+(
+SELECT STDID,BRANCH FROM STUDENT
+
+)
+SELECT BRANCH,COUNT(STDID) FROM STT2
+GROUP BY BRANCH
+HAVING COUNT(STDID)=1
+--17. Display branch having highest average SPI.
+WITH SS  AS 
+(
+SELECT AVG(SPI) AS A,BRANCH FROM STUDENT
+GROUP BY BRANCH
+
+)
+SELECT MAX(A) FROM SS
+
+--18. Display branch having lowest average SPI.
+WITH SS  AS 
+(
+SELECT AVG(SPI) AS A,BRANCH FROM STUDENT
+GROUP BY BRANCH
+
+)
+SELECT BRANCH,A FROM SS
+WHERE A<=ALL(
+SELECT AVG(SPI) AS A FROM STUDENT
+GROUP BY BRANCH
+
+)
+--19. Display students whose SPI is lower than branch average SPI.
+WITH S0  AS 
+(
+SELECT BRANCH AS B, AVG(SPI) AS RN
+FROM STUDENT
+GROUP BY BRANCH
+)
+SELECT * FROM STUDENT,S0
+WHERE STUDENT.SPI<RN AND S0.B=BRANCH;
+--20. Display branches having maximum number of students.
+WITH S0  AS 
+(
+SELECT BRANCH
+FROM STUDENT
+)
+SELECT BRANCH,COUNT(*) FROM S0
+GROUP BY BRANCH
+HAVING COUNT(*)>=ALL(SELECT COUNT(*) FROM S0 GROUP BY BRANCH)
+
